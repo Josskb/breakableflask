@@ -1,19 +1,54 @@
 name: Automatisation des tests DevSecOps
 on: push
+
+env:
+  TRIVY_VERSION: v0.58.1   # version fixée pour un résultat reproductible
+
 jobs:
   Dependances:
     runs-on: ubuntu-latest
     steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Trivy
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+            | sudo sh -s -- -b /usr/local/bin ${TRIVY_VERSION}
+          trivy --version
+
       - name: Dependances
         run: |
-          echo "ecrire ici le scrypt de contrôle des dépendances"
+          # A - Scan des vulnérabilités des librairies Python listées dans requirements.txt
+          trivy fs --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            requirements.txt
+
   Dockerfile:
     runs-on: ubuntu-latest
-    needs: Dependances
+    needs: Dependances          # ne démarre que si le job Dependances est vert
     steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Trivy
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+            | sudo sh -s -- -b /usr/local/bin ${TRIVY_VERSION}
+
       - name: Test Dockerfile
         run: |
-          echo "ecrire ici le scrypt de contrôle du Dockerfile"
+          # B.1 - Mauvaises pratiques dans le Dockerfile (USER root, tag latest, etc.)
+          trivy config --severity HIGH,CRITICAL --exit-code 1 Dockerfile
+
+          # B.2 - Construction de l'image
+          docker build -t breakableflask:${{ github.sha }} .
+
+          # B.3 - Scan de l'image (paquets OS de l'image de base + librairies)
+          trivy image --severity HIGH,CRITICAL --exit-code 1 \
+            breakableflask:${{ github.sha }}
+
   Deploy:
     runs-on: ubuntu-latest
     needs: Dockerfile
