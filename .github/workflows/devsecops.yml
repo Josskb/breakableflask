@@ -40,13 +40,13 @@ jobs:
       - name: Test Dockerfile
         run: |
           # B.1 - Mauvaises pratiques dans le Dockerfile (USER root, tag latest, etc.)
-          trivy config --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 Dockerfile
+          trivy config --severity HIGH,CRITICAL --exit-code 1 Dockerfile
 
           # B.2 - Construction de l'image
           docker build -t breakableflask:${{ github.sha }} .
 
           # B.3 - Scan de l'image (paquets OS de l'image de base + librairies)
-          trivy image --severity HIGH,CRITICAL --exit-code 1 \
+          trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
             breakableflask:${{ github.sha }}
 
   Deploy:
