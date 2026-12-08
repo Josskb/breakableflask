@@ -46,7 +46,7 @@ jobs:
           docker build -t breakableflask:${{ github.sha }} .
 
           # B.3 - Scan de l'image (paquets OS de l'image de base + librairies)
-          trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+          trivy image --severity HIGH,CRITICAL --exit-code 1 \
             breakableflask:${{ github.sha }}
 
   Deploy:
