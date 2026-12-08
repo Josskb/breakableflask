@@ -2,7 +2,7 @@ name: Automatisation des tests DevSecOps
 on: push
 
 env:
-  TRIVY_VERSION: v0.69.3   # version fixée pour un résultat reproductible
+  TRIVY_VERSION: v0.77.0 # version fixée pour un résultat reproductible
 
 jobs:
   Dependances:
